@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#192b36">
+    <title>LeafLab · 数据库实验室</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="wrap bar">
+            <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+                <rect x="1" y="1" width="38" height="38" rx="12" fill="#0b7969"/>
+                <path d="M20 12v9m-9 6v-6h18v6" stroke="#c6f5de" stroke-width="2" fill="none"/>
+                <rect x="14" y="8" width="12" height="8" rx="2" fill="#fff"/>
+                <rect x="6" y="24" width="10" height="8" rx="2" fill="#9ae4c9"/>
+                <rect x="24" y="24" width="10" height="8" rx="2" fill="#ffcb89"/>
+            </svg>
+            <strong>LeafLab</strong><span class="subtitle">数据库实验室</span>
+            <span id="status" role="status">连接中</span>
+            <button id="help" class="outline">实验指南 <span>?</span></button>
+        </div>
+    </header>
+    <main class="wrap">
+        <div class="intro">
+            <h1>SQL 实验台</h1>
+            <div class="presets" aria-label="示例语句">
+                <span>试一试</span>
+                <button data-sample="find">主键点查</button>
+                <button data-sample="range">范围查询</button>
+                <button data-sample="scan">非索引过滤</button>
+                <button data-sample="split">观察分裂</button>
+                <button data-sample="update">更新记录</button>
+                <button data-sample="delete">删除与合并</button>
+                <button data-sample="create">建新表</button>
+            </div>
+        </div>
+        <div class="card editor">
+            <div class="query">
+                <div class="bar">
+                    <h2><span class="mark">&gt;_</span>SQL 编辑器</h2>
+                    <label>数据表 <select id="tables" aria-label="选择表以载入查询"></select></label>
+                </div>
+                <textarea id="sql" rows="3" spellcheck="false" autocomplete="off" aria-label="SQL 语句">SELECT id, name, age
+FROM users
+WHERE id &gt;= 40;</textarea>
+            </div>
+            <div class="execute">
+                <div id="schema"></div>
+                <div class="bar">
+                    <span class="hint" id="shortcut">⌘ / Ctrl + Enter</span>
+                    <button class="primary" id="run"><span>▶</span><b id="run-label">执行 SQL</b></button>
+                </div>
+            </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <section id="preview" aria-label="写入预演" hidden>
+            <div role="status">
+                <strong id="preview-title"></strong>
+                <p id="preview-tip"></p>
+            </div>
+            <div class="bar">
+                <button id="discard" class="outline">放弃预演</button>
+                <button id="commit" class="primary"></button>
+            </div>
+        </section>
+        <section class="card buffer" id="buffer" aria-label="缓冲池实验" hidden>
+            <div class="bar">
+                <h2>缓冲池 <span class="pill">LRU</span></h2>
+                <div id="buffer-stats"></div>
+                <div class="bar controls">
+                    <label>容量 <select id="capacity" title="调整容量会清空本机共享缓存"></select></label>
+                    <button class="outline" id="clear-buffer" title="只清空本机实例的共享缓存，不会改写文件">清空缓存</button>
+                </div>
+            </div>
+            <div class="bar flow">
+                <span>最近使用</span>
+                <div id="frames"></div>
+                <span>最久未用</span>
+            </div>
+            <div id="flow-detail" role="status"></div>
+        </section>
+        <div class="work" id="work" hidden>
+            <section class="card trace">
+                <div class="bar title">
+                    <h2>执行轨迹</h2>
+                    <span class="pill" id="step-count"></span>
+                </div>
+                <div class="playbar bar">
+                    <button id="back" title="上一步" aria-label="上一步">◀</button>
+                    <button id="play" class="primary">播放</button>
+                    <button id="next" title="下一步" aria-label="下一步">▶</button>
+                    <select id="speed" aria-label="回放速度">
+                        <option value="0.5">0.5×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="2">2×</option>
+                        <option value="4">4×</option>
+                    </select>
+                </div>
+                <input type="range" id="position" min="0" value="0" aria-label="回放进度">
+                <div id="steps"></div>
+                <p class="foot">回放只展示快照，不写入或撤销数据。</p>
+            </section>
+            <section class="card visual">
+                <div class="bar title">
+                    <h2>B+ 树索引</h2>
+                    <code id="active-table"></code>
+                    <div class="legend"><span>索引页</span><span>叶页</span><span>访问路径</span></div>
+                </div>
+                <div id="viewport" tabindex="0" aria-label="索引结构，可滚动查看">
+                    <div id="tree"></div>
+                </div>
+                <div id="insight" aria-live="polite">
+                    <div class="bar"><strong id="step-title"></strong><span id="stage"></span></div>
+                    <p id="detail"></p>
+                    <div id="more"></div>
+                </div>
+            </section>
+            <section class="card output">
+                <div class="bar title results-bar">
+                    <div id="tabs">
+                        <button data-panel="rows" aria-pressed="true">执行结果</button>
+                        <button data-panel="page">数据页</button>
+                        <button data-panel="syntax">词元与语法树</button>
+                    </div>
+                    <div id="metrics"></div>
+                </div>
+                <div id="rows" class="panel"></div>
+                <div id="page" class="panel" hidden></div>
+                <div id="syntax" class="panel" hidden></div>
+            </section>
+        </div>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+        <form method="dialog" class="bar"><h2 id="guide-title">第一次读懂 B+ 树</h2><button class="outline">关闭</button></form>
+        <p><b>为什么用 B+ 树？</b> 红黑树每个节点最多分两路。B+ 树的内部页只存键和指针，同样大小的一页可以分更多路，通常需要经过的层数更少。哈希表擅长等值查找，却不保留键的顺序；B+ 树的叶页按序相连，查范围时可以顺着读。</p>
+        <ol>
+            <li><b>点查</b>：选择主键点查，执行后观察等于分隔键的记录为什么向右走。记录只放在叶页。</li>
+            <li><b>范围</b>：执行范围查询，比较降到叶页后的路线。虚线连接相邻叶页；点击节点可展开它的字节和记录。</li>
+            <li><b>分裂</b>：选择观察分裂，再执行插入。每页最多 3 个键；看新叶页怎样把首键复制给父页。重复时请重新选择示例以生成新键。</li>
+            <li><b>更新</b>：点「更新记录」再预演，结果表对照新旧值。改普通列时主键位置不动，改主键则需要先移除再插入。</li>
+            <li><b>删除与合并</b>：初始 7 行示例中，预演删除前 4 行。观察同父兄弟页有余量时借位，没有余量时合并，最后根页只剩一个子页，树高减一。点「放弃预演」即可再试。</li>
+            <li><b>冷查与热查</b>：选「主键点查」，将容量设为 3 页，清空缓存，连续执行两次。初始表第一次读 P0、根和叶页，第二次全部命中。再将 50 改为 10，看哪一页被淘汰。</li>
+            <li><b>脏页</b>：预演一次更新。变化页留在语句私有副本，确认后同步整份新文件，成功才更新共享缓存。调整容量或清空缓存对本机所有窗口生效，不改动表文件。</li>
+            <li><b>自己动手</b>：建新表后选择数据表，可写入符合列顺序的记录。一次只执行一条语句。INT 为 32 位有符号整数，TEXT 用单引号，首列为整数主键。</li>
+        </ol>
+        <pre>CREATE TABLE books (id INT, title TEXT);
+INSERT INTO books VALUES (1, '小王子'), (2, '海底两万里');
+SELECT title FROM books WHERE id &gt; 1;</pre>
+        <p>每张表最多 256 行，每次最多插入 16 行。建表、插入立即写入；更新、删除先预演，只有确认后才写入。主键查找按需读页，虚框是没取的分支。读写数按引擎文件页计算，包含表头，不代表硬件 I/O 次数。</p>
+    </dialog>
+</body>
+</html>
