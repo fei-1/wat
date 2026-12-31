@@ -1,3 +1,5 @@
 /db-lab
 /db-lab.exe
 /data/
+/dist/
+/.leaflab-build.*/

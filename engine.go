@@ -137,11 +137,14 @@ func (db *database) runSQL(sql string, preview bool, expected string) (out *resu
 			}
 			return nil, err
 		}
-		defer t.source.file.Close()
 		r.Total, r.Root = len(t.Pages), t.Root
-		if ast.Kind != "SELECT" {
+		if ast.Kind == "SELECT" {
+			defer t.source.file.Close()
+		} else {
 			r.add("read", "建立写入副本", "通过缓冲池读取并校验全表。修改只在本次语句的副本中进行。")
-			if err := t.materialize(); err != nil {
+			// 写语句已取齐原始页，替换文件前需释放 Windows 上的读句柄。
+			readErr := t.materialize()
+			if err := errors.Join(readErr, t.source.file.Close()); err != nil {
 				return nil, err
 			}
 		}
